@@ -620,14 +620,50 @@ mvn clean test
 
 ```text
 src/main/java/com/example/lifecycle/
+├── (root)         Bean lifecycle demo application and startup phases
 ├── concurrency/   Singleton, immutable values, concurrent collections
 ├── design/        SOLID and enterprise design patterns
 ├── features/      DI, conditions, transactions, caching
 ├── jpa/           Entities, N+1, entity graphs, fetch joins
+├── jvm/           JVM memory model and garbage collection demos
 ├── pagination/    HTTP pagination and global API errors
+├── playground/    Topic catalog and playground selection
+├── rest/          REST design, retries, and idempotency (controller/dto/repository/service)
 ├── sql/           SQL query catalog and JDBC runner
 └── streams/       Java 8+ Stream coding exercises
 ```
+
+## Fix Pass / What was done
+
+Fix pass on branch `fix/learning-lab` (Dec 14, 2026), Java 21 / Maven
+`mvn clean test`:
+
+- **Baseline:** 55 tests in 9 classes. 50 passed. The 5 `PaginationApiTests`
+  errors were not code defects: the sandbox blocks direct loopback TCP, so
+  the `TestRestTemplate` calls never reached the embedded server. Re-run
+  with `-DargLine="-Djava.net.preferIPv6Addresses=true"` (IPv6 loopback),
+  all 5 pass.
+- **Coverage gap found and closed:** the REST design & idempotency module
+  (module 10) had no dedicated test class. Added `RestApiDemoTests`
+  (12 tests, MockMvc in-memory): path-vs-query contrast, bad vs good user
+  lookup, query-param filtering, bad create duplicating on retry, good
+  create rejecting a missing `Idempotency-Key` and suppressing a duplicate
+  retry with the same key, delta PATCH re-applying on retry vs final-state
+  PATCH staying stable, non-deterministic bad DELETE vs stable good
+  DELETE, 413 on an oversized payload, and the many-query-params lesson.
+- **README fix:** the "Project structure" section above was stale; it
+  omitted the `jvm/`, `rest/`, and `playground/` packages (and the root
+  lifecycle classes). It now matches the source tree.
+- **Intentional traps left untouched:** `BadImmutableUserProfile`,
+  `SingletonBreakageExamples`,
+  `SerializableSingletonWithoutReadResolve`, the self-invocation
+  transaction/cache proxy bypass, and the REST "bad" endpoints are paired
+  teaching artefacts with corrected counterparts, not bugs.
+- **Final result:** 67 tests in 10 classes, all passing
+  (`Tests run: 67, Failures: 0, Errors: 0, Skipped: 0`) with the IPv6
+  loopback argLine noted above; without it, the same 5 sandbox-only
+  `PaginationApiTests` connection errors appear and no other test is
+  affected.
 
 ## Contributing
 
